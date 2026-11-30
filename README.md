@@ -10,7 +10,7 @@
 
 - 先编标准版（`configs/libwrt.config`）：带 WiFi、不带 Docker
 - 再编无 WiFi 版（`configs/libwrt-nowifi.config`）：关掉 ath11k 全家等 WiFi 驱动与配置（仅剩 LuCI 依赖的 iwinfo 查询库）、不带 Docker
-- 最后编无 WiFi + Docker 版（`configs/libwrt-nowifi-docker.config`）：与无 WiFi 版相同，但带 Docker 全套（dockerd、docker、docker-compose、luci-app-dockerman 及中文语言包）
+- 最后编无 WiFi + Docker 版（`configs/libwrt-nowifi-docker.config`）：与无 WiFi 版相同，但带 Docker 套件（dockerd、docker、docker-compose；命令行管理，不带 LuCI 管理页 dockerman，2026-11-30 用户去掉）
 
 注：`CONFIG_ALL_KMODS`（全部 kmod 一次编入）曾于 2026-11-20 短暂启用，因连续两轮把编不过的冷门模块拉进来（kmod-ath10k-sdio 与内核 6.12.116 不兼容、kmod-oaf 编译报错）已撤销，现行口径为标准版 416 包、无 WiFi 版 382 包，具体以每次编译的 manifest 为准。
 
@@ -21,7 +21,7 @@
 固件口径：
 
 - 6MB 内核、系统分区 2GB
-- 全量包：Lucky、PassWall（xray-core + sing-box）、Argon 主题、MosDNS、WireGuard、ttyd、vlmcsd、wol、nlbwmon 等；标准版与无 WiFi 版**不含 Docker**（2026-11-18 按用户要求去掉，用户反馈 Docker 影响网络），仅无 WiFi + Docker 版带 Docker 全套（2026-11-23 用户单独要求增加的第三版）
+- 全量包：Lucky、PassWall（xray-core + sing-box）、Argon 主题、MosDNS、WireGuard、ttyd、vlmcsd、wol、nlbwmon 等；标准版与无 WiFi 版**不含 Docker**（2026-11-18 按用户要求去掉，用户反馈 Docker 影响网络），仅无 WiFi + Docker 版带 Docker 套件（2026-11-23 用户单独要求增加的第三版；只含 dockerd/docker/docker-compose，不含 LuCI 管理页）
 - `dl/` 里预置了一颗 erofs-utils 源码包种子，工作流会在下载前拷入源码树，跳过从 kernel.org 拉取这一步
 
 刷机说明：
