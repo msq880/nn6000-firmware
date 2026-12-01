@@ -21,7 +21,7 @@
 固件口径：
 
 - 6MB 内核、系统分区 2GB
-- 全量包：Lucky、PassWall（xray-core + sing-box）、Argon 主题、MosDNS、WireGuard、ttyd、vlmcsd、wol、nlbwmon 等；标准版与无 WiFi 版**不含 Docker**（2026-11-18 按用户要求去掉，用户反馈 Docker 影响网络），仅无 WiFi + Docker 版带 Docker 套件（2026-11-23 用户单独要求增加的第三版；只含 dockerd/docker/docker-compose，不含 LuCI 管理页）
+- 全量包：Lucky、OpenClash（Mihomo 核心，构建时预置进固件、刷机后免下载）、Argon 主题、MosDNS、WireGuard、ttyd、vlmcsd、wol、nlbwmon 等；2026-12-01 起以 OpenClash 替换 PassWall，不再带 xray-core、sing-box；标准版与无 WiFi 版**不含 Docker**（2026-11-18 按用户要求去掉，用户反馈 Docker 影响网络），仅无 WiFi + Docker 版带 Docker 套件（2026-11-23 用户单独要求增加的第三版；只含 dockerd/docker/docker-compose，不含 LuCI 管理页）
 - `dl/` 里预置了一颗 erofs-utils 源码包种子，工作流会在下载前拷入源码树，跳过从 kernel.org 拉取这一步
 
 刷机说明：

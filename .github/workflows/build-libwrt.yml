@@ -48,15 +48,6 @@ jobs:
           cp "$GITHUB_WORKSPACE"/dl/*.tar.gz dl/ 2>/dev/null || true
           ls -lh dl/
 
-      - name: Add extra feeds
-        working-directory: openwrt-src
-        run: |
-          cat >> feeds.conf.default <<'EOF'
-          src-git passwall_packages https://github.com/OpenWrt-Passwall/openwrt-passwall-packages.git;main
-          src-git passwall_luci https://github.com/OpenWrt-Passwall/openwrt-passwall.git;main
-          EOF
-          cat feeds.conf.default
-
       - name: Add Lucky packages
         working-directory: openwrt-src
         run: |
@@ -79,6 +70,28 @@ jobs:
           cp -r /tmp/mosdns-repo/luci-app-mosdns package/
           cp -r /tmp/mosdns-repo/geo2txt package/
           ls package/mosdns package/luci-app-mosdns package/geo2txt
+
+      # OpenClash：2026-12-01 起替换 PassWall。壳从 vernesong/OpenClash 官方仓库复制
+      - name: Add OpenClash package
+        working-directory: openwrt-src
+        run: |
+          git clone --depth 1 https://github.com/vernesong/OpenClash.git /tmp/openclash-repo
+          cp -r /tmp/openclash-repo/luci-app-openclash package/
+          ls package/luci-app-openclash
+
+      # 把 Mihomo 核心预置进 files 覆盖层（三个变体共用同一棵源码树，一次放好三版都有）：
+      # OpenClash 本来要在首次启动时联网下载核心到 /etc/openclash/core/clash_meta，
+      # 这里构建时先下好同路径同名文件，刷机后直接可用。版本取构建当天的最新稳定版。
+      - name: Seed Mihomo core for OpenClash
+        working-directory: openwrt-src
+        run: |
+          tag=$(curl -fsSIL -o /dev/null -w '%{url_effective}' https://github.com/MetaCubeX/mihomo/releases/latest | sed 's#.*/tag/##')
+          echo "Mihomo core version: $tag"
+          curl -fSL -o /tmp/mihomo.gz "https://github.com/MetaCubeX/mihomo/releases/download/${tag}/mihomo-linux-arm64-${tag}.gz"
+          mkdir -p files/etc/openclash/core
+          gzip -dc /tmp/mihomo.gz > files/etc/openclash/core/clash_meta
+          chmod +x files/etc/openclash/core/clash_meta
+          ls -lh files/etc/openclash/core/
 
       - name: Update and install feeds
         working-directory: openwrt-src
@@ -163,4 +176,4 @@ jobs:
           tag="libwrt-nn6000v2-$(date +%Y%m%d)-run${{ github.run_number }}"
           gh release create "$tag" firmware/wifi/* firmware/nowifi/* firmware/nowifi-docker/* \
             --title "LibWrt NN6000V2 $tag" \
-            --notes "LibWrt (LiBwrt/LibWrt) for Link NN6000 V2, three variants in one release. Files with -wifi- = standard build (WiFi included, no Docker); files with -nowifi- = no-WiFi build (all WiFi drivers, firmware and wireless configuration removed, wired only, no Docker); files with -nowifi-docker- = no-WiFi build plus the Docker suite (dockerd, docker, docker-compose; CLI-managed, no LuCI dockerman page). Full package set: Lucky, PassWall, Argon theme, MosDNS, ttyd, WireGuard, KMS and more. Rootfs 2GB, kernel 6MB. factory.bin = U-Boot first flash, sysupgrade.bin = upgrade from OpenWrt/ImmortalWrt."
+            --notes "LibWrt (LiBwrt/LibWrt) for Link NN6000 V2, three variants in one release. Files with -wifi- = standard build (WiFi included, no Docker); files with -nowifi- = no-WiFi build (all WiFi drivers, firmware and wireless configuration removed, wired only, no Docker); files with -nowifi-docker- = no-WiFi build plus the Docker suite (dockerd, docker, docker-compose; CLI-managed, no LuCI dockerman page). Full package set: Lucky, OpenClash (Mihomo core pre-seeded), Argon theme, MosDNS, ttyd, WireGuard, KMS and more. Rootfs 2GB, kernel 6MB. factory.bin = U-Boot first flash, sysupgrade.bin = upgrade from OpenWrt/ImmortalWrt."
