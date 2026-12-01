@@ -99,6 +99,15 @@ jobs:
           ./scripts/feeds update -a
           ./scripts/feeds install -a
 
+      # rust 1.96.0 的预编译 CI LLVM 已被官方删除，包里写死的 download-ci-llvm=true
+      # 会 404 中断编译（run16 实测，第一版标准版栽在这里）。关掉它改本地编译 LLVM，
+      # 代价是 rust 宿主构建明显变慢。若上游哪天改了这行，grep 无匹配会让本步直接失败报警。
+      - name: Patch rust to build LLVM locally
+        working-directory: openwrt-src
+        run: |
+          sed -i 's/--set=llvm.download-ci-llvm=true/--set=llvm.download-ci-llvm=false/' feeds/packages/lang/rust/Makefile
+          grep -n "download-ci-llvm" feeds/packages/lang/rust/Makefile
+
       - name: Load config (WiFi standard)
         working-directory: openwrt-src
         run: |
