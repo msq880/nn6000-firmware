@@ -1,12 +1,15 @@
 # 软件包仓库专用工作流（2026-12-04 用户拍板，精选路线）：不编固件镜像，只编安装包，
-# 产物是一个与本仓库固件配套的 opkg 软件源，缺什么在路由器上直接装、不重刷。
-# 配置用 configs/libwrt-packages.config：以标准版配置为基底（固件里有的包全部生成 .ipk），
+# 产物是一个与本仓库固件配套的 apk 软件源，缺什么在路由器上直接装、不重刷。
+# 配置用 configs/libwrt-packages.config：以标准版配置为基底（固件里有的包全部生成 .apk），
 # 再以 =m 追加 Docker 套件、procps-ng 全套和一大组 CLI 排障工具（清单见配置文件末尾）。
 # 环境准备步骤与固件工作流保持一致（同一棵 LibWrt 源码、同样的 feeds 与外加包），
 # 保证编出的包与固件同源配套；不放 Mihomo 核心种子——那是 files/ 覆盖层、只对镜像
 # 组装生效，package/compile 用不到。
-# 发布：bin/packages（用户空间包，含 Packages 索引）+ bin/targets 里的内核模块包目录
+# 发布：bin/packages（用户空间包，含 index.json 索引）+ bin/targets 里的内核模块包目录
 # 一起打包成 tar.gz 发 Release，标签 nn6000v2-packages-<日期>-run<序号>，与固件 Release 分开。
+# 注意：LibWrt 25.12 产物是 .apk 格式（不是 .ipk），清单文件是 apk-list.txt；
+# run4 实测：按 .ipk 查找会得到空清单，gh release create 传 0 字节文件直接报
+# HTTP 400 失败——清单为空时必须先报错停住，不能继续往下走。
 name: Build NN6000V2 Package Repo
 
 on:
@@ -151,8 +154,10 @@ jobs:
           cp -r openwrt-src/bin/packages repo-out/packages
           mkdir -p repo-out/target-packages
           cp -r openwrt-src/bin/targets/qualcommax/ipq60xx/packages/. repo-out/target-packages/
-          find repo-out -name '*.ipk' | sort > repo-out/ipk-list.txt
-          wc -l repo-out/ipk-list.txt
+          find repo-out -name '*.apk' | sort > repo-out/apk-list.txt
+          wc -l repo-out/apk-list.txt
+          # 清单为空说明产物格式又变了：直接报错停住，别让 0 字节清单流到 Release。
+          [ -s repo-out/apk-list.txt ] || { echo "::error::no .apk files found in repo-out"; exit 1; }
           tar -czf nn6000v2-package-repo.tar.gz -C repo-out .
           ls -lh nn6000v2-package-repo.tar.gz
 
@@ -162,13 +167,13 @@ jobs:
           name: NN6000V2-PackageRepo
           path: |
             nn6000v2-package-repo.tar.gz
-            repo-out/ipk-list.txt
+            repo-out/apk-list.txt
 
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           tag="nn6000v2-packages-$(date +%Y%m%d)-run${{ github.run_number }}"
-          gh release create "$tag" nn6000v2-package-repo.tar.gz repo-out/ipk-list.txt \
+          gh release create "$tag" nn6000v2-package-repo.tar.gz repo-out/apk-list.txt \
             --title "NN6000V2 软件包仓库 $tag" \
-            --notes "与本仓库 LibWrt 固件配套的 opkg 软件源（同源码同配置编译，含固件全部包的 .ipk + 追加的 CLI 工具包）。nn6000v2-package-repo.tar.gz 解开后：packages/ 是用户空间包（带 Packages 索引），target-packages/ 是内核模块包。用时把目录放到 HTTP 服务或路由器本地目录，在 /etc/opkg/customfeeds.conf 里加一行 src/gz custom file:///路径/packages/aarch64_cortex-a53/packages 形式（按实际子目录调整），或直接 opkg install 某个 .ipk 文件。ipk-list.txt 是本次全部安装包清单。"
+            --notes "与本仓库 LibWrt 固件配套的 apk 软件源（同源码同配置编译，含固件全部包的 .apk + 追加的 CLI 工具包）。nn6000v2-package-repo.tar.gz 解开后：packages/ 是用户空间包（各子目录带 index.json 索引），target-packages/ 是内核模块包。路由器上直接装某个包：apk add --allow-untrusted /路径/<包文件名>.apk（本地未签名包需加 --allow-untrusted；有依赖的几个文件可一次传给 apk add 一起装）。apk-list.txt 是本次全部安装包清单。"
