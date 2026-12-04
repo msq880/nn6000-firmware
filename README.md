@@ -1,10 +1,11 @@
 # NN6000 V2 固件云编译
 
-连我 Link NN6000 V2 的 LibWrt 固件，GitHub Actions 云端编译。仓库只保留一个工作流（无缓存版），历史上 Releases 与运行记录已于 2026-11-20 清空，从零开始。
+连我 Link NN6000 V2 的 LibWrt 固件，GitHub Actions 云端编译。仓库现有两个工作流：一个编固件（无缓存版），一个只编安装包（软件包仓库，2026-12-04 新增）。历史上 Releases 与运行记录已于 2026-11-20 清空，从零开始。
 
-| 固件 | 源码 | 工作流 | 配置 |
+| 用途 | 源码 | 工作流 | 配置 |
 |---|---|---|---|
-| LibWrt | LiBwrt/LibWrt | `Build LibWrt NN6000V2`（`.github/workflows/build-libwrt.yml`） | 见下 |
+| 固件（三版本） | LiBwrt/LibWrt | `Build LibWrt NN6000V2`（`.github/workflows/build-libwrt.yml`） | 见下 |
+| 软件包仓库（只编 .ipk） | LiBwrt/LibWrt | `Build NN6000V2 Package Repo`（`.github/workflows/build-packages.yml`） | `configs/libwrt-packages.config` |
 
 触发方式：**仅手动触发**。在 Actions 页选 `Build LibWrt NN6000V2` → Run workflow，一次运行在同一棵源码树上**连编三个版本**：
 
@@ -17,6 +18,8 @@
 后续版本复用前面的源码树：`dl/` 源码包不重下、工具链和 host 工具不重编、不受配置影响的软件包不重编，只重编内核/模块等受影响部分（实测第二个版本仅约 6 分钟），所以三个版本的总耗时明显小于分开跑三次（仓库不使用 GitHub Actions 缓存，跨运行不留缓存；换配置前工作流会清掉 rootfs 暂存区，防止上一版的文件残留进下一版镜像）。
 
 成品下载：编译完成后在本仓库 **Releases** 里下载，一次运行只发一个 Release，标签形如 `libwrt-nn6000v2-<日期>-run<序号>`，三个版本的固件都在里面，靠文件名区分：带 `-wifi-` 的是标准版，带 `-nowifi-` 的是无 WiFi 版，带 `-nowifi-docker-` 的是无 WiFi + Docker 版；Actions 的 Artifacts 里也有一份。
+
+软件包仓库工作流（2026-12-04 新增）：**仅手动触发**，不编固件镜像、只编安装包。用 `configs/libwrt-packages.config`（以标准版配置为基底，固件里有的包全部生成 .ipk；再以 `=m` 追加 Docker 套件、procps-ng 全套和一大组 SSH 排障 CLI 工具，清单在配置末尾）。产物打包发独立 Release，标签形如 `nn6000v2-packages-<日期>-run<序号>`：`nn6000v2-package-repo.tar.gz`（含 `packages/` 用户空间包目录、自带 Packages 索引，和 `target-packages/` 内核模块包目录）+ `ipk-list.txt`（全部安装包清单）。解开后放到 HTTP 服务或路由器本地目录即可当 opkg 软件源用，缺包在路由器上直接装、不用重刷固件。注意：procps-ng 的子包（如 procps-ng-ps）在 Makefile 里是普通 `DEPENDS:=procps-ng`，必须同时选中主包 `procps-ng`，否则 defconfig 会静默丢掉子包——固件配置里单写 procps-ng-ps 正是因此从未生效，仓库配置已补主包。
 
 固件口径：
 
