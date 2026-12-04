@@ -116,6 +116,14 @@ jobs:
         working-directory: openwrt-src
         run: make download -j8
 
+      # 宿主工具必须先单独建：直接跑 make package/compile 时构建系统不会先把
+      # staging_dir/host 下的工具（如 sed）建出来，host 包一编译就报 No such file
+      # （run2 实测：package/utils/lua [host] 栽在 staging_dir/host/bin/sed 不存在）。
+      # 固件工作流跑的是整树 make（world），这一步是隐含的，所以从未遇到。
+      - name: Build host tools
+        working-directory: openwrt-src
+        run: make tools/install -j$(nproc) || make tools/install -j1 V=s
+
       - name: Compile packages only
         working-directory: openwrt-src
         run: make package/compile -j$(nproc) || make package/compile -j1 V=s
